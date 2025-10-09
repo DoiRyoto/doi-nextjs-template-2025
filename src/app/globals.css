@@ -1,22 +1,87 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* メインカラー */
+  --color-red-light: #fca5a5;
+  --color-red: #ef4444;
+  --color-red-deep: #b91c1c;
+
+  --color-blue-light: #93c5fd;
+  --color-blue: #3b82f6;
+  --color-blue-deep: #1d4ed8;
+
+  --color-yellow-light: #fde047;
+  --color-yellow: #eab308;
+  --color-yellow-deep: #a16207;
+
+  --color-green-light: #86efac;
+  --color-green: #22c55e;
+  --color-green-deep: #15803d;
+
+  --color-purple-light: #d8b4fe;
+  --color-purple: #a855f7;
+  --color-purple-deep: #7e22ce;
+
+  --color-orange-light: #fdba74;
+  --color-orange: #f97316;
+  --color-orange-deep: #c2410c;
+
+  --color-pink-light: #f9a8d4;
+  --color-pink: #ec4899;
+  --color-pink-deep: #be185d;
+
+  /* ニュートラル */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-black-5: rgba(0, 0, 0, 0.05);
+  --color-black-50: rgba(0, 0, 0, 0.5);
+
+  --color-gray-light: #d1d5db;
+  --color-gray: #6b7280;
+  --color-gray-deep: #374151;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+@theme {
+  /* Semantic Colors */
+  --color-primary: var(--color-blue);
+  --color-primary-hover: var(--color-blue-deep);
+
+  --color-secondary: var(--color-gray);
+  --color-secondary-hover: var(--color-gray-deep);
+
+  --color-danger: var(--color-red);
+  --color-danger-hover: var(--color-red-deep);
+
+  --color-disabled: var(--color-gray-light);
+  --color-disabled-text: var(--color-gray);
+
+  --color-text-black: var(--color-black);
+  --color-text-primary: var(--color-blue);
+  --color-text-gray-deep: var(--color-gray-deep);
+  --color-text-danger: var(--color-red);
+  --color-text-gray: var(--color-gray);
+  --color-text-link: var(--color-blue);
+  --color-text-disabled: var(--color-gray-light);
+  --color-text-white: var(--color-white);
+
+  /* Background Colors */
+  --color-background: var(--color-white);
+
+  /* Typography */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-size-xs: 0.75rem;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.125rem;
+  --font-size-xl: 1.25rem;
+  --font-size-2xl: 1.5rem;
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 }
 
 body {
