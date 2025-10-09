@@ -26,7 +26,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx seed.ts",
     "storybook": "storybook dev -p 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "prepare": "husky"
   },
   "dependencies": {
     "@auth/drizzle-adapter": "^1.10.0",
@@ -75,7 +76,9 @@
     "eslint-plugin-better-tailwindcss": "^3.7.9",
     "eslint-plugin-import": "^2.32.0",
     "eslint-plugin-storybook": "^9.1.10",
+    "husky": "^9.1.7",
     "jsdom": "^27.0.0",
+    "lint-staged": "^16.2.3",
     "playwright": "^1.56.0",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.6.14",
@@ -89,6 +92,16 @@
   "eslintConfig": {
     "extends": [
       "plugin:storybook/recommended"
+    ]
+  },
+  "lint-staged": {
+    "*.{js,jsx,ts,tsx}": [
+      "eslint --fix",
+      "prettier --write",
+      "bash -c 'tsc --noEmit'"
+    ],
+    "*.{json,css,md}": [
+      "prettier --write"
     ]
   }
 }
