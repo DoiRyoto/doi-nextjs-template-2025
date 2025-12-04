@@ -257,29 +257,29 @@ export function getUserFriendlyMessage(error: unknown): string {
 
 ```tsx
 // ネットワークエラー
-"インターネット接続を確認してください"
+"インターネット接続を確認してください";
 
 // バリデーションエラー
-"メールアドレスの形式が正しくありません"
+"メールアドレスの形式が正しくありません";
 
 // 認証エラー
-"セッションが期限切れです。再度ログインしてください"
+"セッションが期限切れです。再度ログインしてください";
 
 // サーバーエラー
-"一時的なエラーが発生しました。しばらく待ってから再度お試しください"
+"一時的なエラーが発生しました。しばらく待ってから再度お試しください";
 ```
 
 ### 悪い例
 
 ```tsx
 // 技術的すぎる
-"HTTP 500 Internal Server Error"
+"HTTP 500 Internal Server Error";
 
 // 曖昧すぎる
-"エラーが発生しました"
+"エラーが発生しました";
 
 // 責めるような表現
-"入力が間違っています"
+"入力が間違っています";
 ```
 
 ---
@@ -319,43 +319,67 @@ try {
 
 ### Server Actionsでのエラーハンドリング
 
+**実装方針: エラーの伝播**
+
+プロジェクトでは、Server Actionsでは基本的にtry-catchを使用せず、エラーを呼び出し元に伝播させます。
+
+```tsx
+// src/model/todo/actions/createTodo/createTodo.ts
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { serverTypedPost } from "@/common/lib/server-fetch-client";
+import { todoSchema } from "../../type";
+
+/**
+ * 新しいTodoを作成するServer Action
+ * @param userId - ユーザーID
+ * @param title - Todoのタイトル
+ * @returns 作成されたTodo
+ */
+export async function createTodo(userId: string, title: string) {
+  // try-catchなし - エラーは自然に伝播する
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
+  revalidatePath("/todos");
+  return todo;
+}
+```
+
+**例外: 明示的なバリデーションが必要な場合**
+
+特定のバリデーションが必要な場合のみ、カスタムエラーをスローします:
+
 ```tsx
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { serverTypedPost } from "@/common/lib/server-fetch-client";
 import { todoSchema } from "../../type";
-import { ValidationError, NetworkError } from "@/common/lib/error";
+import { ValidationError } from "@/common/lib/error";
 
 export async function createTodo(userId: string, title: string) {
-  try {
-    // バリデーション
-    if (!title.trim()) {
-      throw new ValidationError("タイトルを入力してください");
-    }
-
-    // データ作成
-    const todo = await serverTypedPost(
-      "/api/todos",
-      todoSchema,
-      { userId, title }
-    );
-
-    revalidatePath("/todos");
-    return todo;
-  } catch (error) {
-    // エラーの種類に応じて処理
-    if (error instanceof ValidationError) {
-      console.error("Validation error:", error.message);
-    } else if (error instanceof NetworkError) {
-      console.error("Network error:", error.message);
-    } else {
-      console.error("Unexpected error:", error);
-    }
-    throw error;
+  // 明示的なバリデーション
+  if (!title.trim()) {
+    throw new ValidationError("タイトルを入力してください");
   }
+
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
+  revalidatePath("/todos");
+  return todo;
 }
 ```
+
+**実装ファイル:**
+
+- `src/model/todo/actions/createTodo/createTodo.ts`
+- `src/model/todo/actions/toggleTodo/toggleTodo.ts`
+- `src/model/todo/actions/deleteTodo/deleteTodo.ts`
 
 ### API Routesでのエラーハンドリング
 
@@ -433,7 +457,7 @@ export function TodoFormPresenter({ userId }: { userId: string }) {
   return (
     <form onSubmit={handleSubmit}>
       {error && (
-        <div className="p-4 mb-4 text-sm text-red-700 bg-red-100 rounded">
+        <div className="mb-4 rounded bg-red-100 p-4 text-sm text-red-700">
           {error}
         </div>
       )}
@@ -584,7 +608,7 @@ async function fetchWithRetry(url: string, maxRetries = 3) {
 
       // 最後のリトライでなければ待機
       if (i < maxRetries - 1) {
-        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
+        await new Promise((resolve) => setTimeout(resolve, 1000 * (i + 1)));
       }
     }
   }

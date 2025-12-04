@@ -234,13 +234,13 @@ src/common/components/ui/{ComponentName}/
 
 ### 各ファイルの役割
 
-| ファイル | 役割 | 必須 |
-|---------|------|------|
-| `{ComponentName}.tsx` | コンポーネント本体 | ✓ |
-| `variants.ts` | スタイルバリアント定義 | ✓ |
-| `{ComponentName}.test.tsx` | ユニットテスト | ✓ |
-| `{ComponentName}.stories.tsx` | Storybook | ✓ |
-| `index.ts` | Export | ✓ |
+| ファイル                      | 役割                   | 必須 |
+| ----------------------------- | ---------------------- | ---- |
+| `{ComponentName}.tsx`         | コンポーネント本体     | ✓    |
+| `variants.ts`                 | スタイルバリアント定義 | ✓    |
+| `{ComponentName}.test.tsx`    | ユニットテスト         | ✓    |
+| `{ComponentName}.stories.tsx` | Storybook              | ✓    |
+| `index.ts`                    | Export                 | ✓    |
 
 ---
 
@@ -251,22 +251,22 @@ src/common/components/ui/{ComponentName}/
 #### 1. variants.ts
 
 ```tsx
-// src/common/components/ui/Button/variants.ts
+// src/common/components/ui/Button/variants.ts（実際の実装）
 import { tv } from "tailwind-variants";
 
 export const buttonVariants = tv({
-  base: "inline-flex items-center justify-center rounded px-4 py-2 font-medium transition-colors duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:bg-disabled disabled:text-disabled-text disabled:cursor-not-allowed",
+  base: "inline-flex cursor-pointer items-center justify-center rounded px-4 py-2 font-medium transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:bg-disabled disabled:text-disabled-text",
   variants: {
     variant: {
       primary:
-        "bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary",
+        "bg-primary text-text-white hover:bg-primary-hover focus-visible:ring-primary",
       secondary:
-        "bg-white text-gray-deep border border-secondary hover:bg-black-5 focus-visible:ring-secondary",
+        "border border-secondary bg-white text-text-gray-deep hover:bg-secondary-hover focus-visible:ring-secondary",
       tertiary:
-        "bg-transparent text-gray-deep hover:bg-black-5 focus-visible:ring-secondary",
+        "bg-transparent text-text-gray-deep hover:bg-secondary-hover focus-visible:ring-secondary",
       danger:
-        "bg-danger text-white hover:bg-danger-hover focus-visible:ring-danger",
-      text: "bg-transparent text-gray-deep hover:bg-black-5 focus-visible:ring-secondary",
+        "bg-danger text-text-white hover:bg-danger-hover focus-visible:ring-danger",
+      text: "bg-transparent text-text-gray-deep hover:bg-secondary-hover focus-visible:ring-secondary",
     },
   },
   defaultVariants: {
@@ -275,16 +275,25 @@ export const buttonVariants = tv({
 });
 ```
 
+**注意:**
+
+- カラークラスは`text-text-white`, `text-text-gray-deep`のように`text-text-*`プレフィックスを使用
+- これはTailwind CSS v4のセマンティックカラー命名規則に従っています
+
 #### 2. Button.tsx
 
 ```tsx
-// src/common/components/ui/Button/Button.tsx
-import { ButtonHTMLAttributes, forwardRef } from "react";
-import { Slot } from "@radix-ui/react-slot";
-import { buttonVariants } from "./variants";
-import { VariantProps } from "tailwind-variants";
+// src/common/components/ui/Button/Button.tsx（実際の実装）
+import { type ButtonHTMLAttributes, forwardRef } from "react";
 
-interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+import { Slot } from "@radix-ui/react-slot";
+import { type VariantProps } from "tailwind-variants";
+
+import { buttonVariants } from "./variants";
+
+interface ButtonProps
+  extends ButtonHTMLAttributes<HTMLButtonElement>,
+    VariantProps<typeof buttonVariants> {
   asChild?: boolean;
 }
 
@@ -304,6 +313,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
 
 Button.displayName = "Button";
 ```
+
+**実装ファイル:** `src/common/components/ui/Button/Button.tsx`
 
 #### 3. index.ts
 
@@ -406,6 +417,7 @@ Text.displayName = "Text";
 ```
 
 **特徴:**
+
 - `as`プロップで要素タイプを変更可能（`p`, `span`, `h1`など）
 - `color`をHTMLAttributes から除外（競合回避）
 
@@ -529,11 +541,7 @@ interface ButtonProps extends VariantProps<typeof buttonVariants> {
 
 ```tsx
 // 適切なHTML属性
-<button
-  type="button"
-  aria-label="Close"
-  disabled={isDisabled}
->
+<button type="button" aria-label="Close" disabled={isDisabled}>
   Close
 </button>
 ```

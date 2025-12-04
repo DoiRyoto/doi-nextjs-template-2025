@@ -106,10 +106,16 @@ export async function TodoListContainer() {
 1. UIレンダリングに専念
 2. データフェッチを行わない
 3. Propsから必要なデータを受け取る
-4. インタラクティブな場合は`"use client"`を使用
-5. Props型にJSDocコメントを追加
+4. **インタラクティブな場合のみ**`"use client"`を使用
+5. **静的なUI表示のみの場合**はServer Componentのまま実装
+6. Props型にJSDocコメントを追加
 
-**実装テンプレート（Client Component）:**
+**重要な判断基準:**
+
+- `useState`, `useEffect`, `onClick`, `onChange`などが必要 → Client Component
+- データ表示のみ（map, filter, 条件分岐のみ） → Server Component
+
+**実装テンプレート（Client Component - インタラクティブな場合）:**
 
 ```tsx
 // src/model/{domain}/components/{component-name}/presenter/{ComponentName}Presenter.tsx
@@ -147,12 +153,14 @@ export function {ComponentName}Presenter({ data, userId }: {ComponentName}Presen
 }
 ```
 
-**実装テンプレート（Server Component）:**
+**実装テンプレート（Server Component - 静的なUI表示のみの場合）:**
 
 インタラクティブな要素がない場合は、Presenterも Server Componentのまま実装可能:
 
 ```tsx
 // src/model/{domain}/components/{component-name}/presenter/{ComponentName}Presenter.tsx
+// "use client" なし = Server Component
+
 import { Text } from "@/common/components/ui/Text";
 
 /**
@@ -186,6 +194,46 @@ export function {ComponentName}Presenter({ items }: {ComponentName}PresenterProp
 }
 ```
 
+**実際の実装例（TodoListPresenter）:**
+
+```tsx
+// src/model/todo/components/todo-list/presenter/TodoListPresenter.tsx
+import { TodoItemContainer } from "../../todo-item";
+import { Text } from "@/common/components/ui/Text";
+import type { Todo } from "../../../type";
+
+/**
+ * TodoListPresenterコンポーネントのProps
+ */
+interface TodoListPresenterProps {
+  /** 表示するTodoのリスト */
+  todos: Todo[];
+}
+
+/**
+ * TodoListのプレゼンテーション層（Server Component）
+ * データを受け取り、UIレンダリングのみを行う
+ * インタラクティブな要素がないため、Server Componentとして実装
+ */
+export function TodoListPresenter({ todos }: TodoListPresenterProps) {
+  if (todos.length === 0) {
+    return (
+      <Text align="center" color="muted" className="py-8">
+        No todos yet. Add one above!
+      </Text>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {todos.map((todo) => (
+        <TodoItemContainer key={todo.id} todo={todo} />
+      ))}
+    </div>
+  );
+}
+```
+
 ---
 
 ## Props設計
@@ -193,6 +241,7 @@ export function {ComponentName}Presenter({ items }: {ComponentName}PresenterProp
 ### Props型定義
 
 **必須:**
+
 - インターフェース名: `{ComponentName}Props`
 - JSDocコメントで各プロパティを説明
 - 必須・オプションを明確に
@@ -210,6 +259,7 @@ interface TodoItemPresenterProps {
 ### Propsの渡し方
 
 **推奨:**
+
 - 必要最小限のデータのみを渡す
 - オブジェクト全体ではなく、必要なプロパティのみを渡す
 
@@ -222,7 +272,7 @@ interface TodoItemPresenterProps {
 **悪い例:**
 
 ```tsx
-<TodoFormPresenter user={user} />  // user全体を渡すと不要なデータまで渡される
+<TodoFormPresenter user={user} /> // user全体を渡すと不要なデータまで渡される
 ```
 
 ---
@@ -249,16 +299,19 @@ src/model/todo/components/todo-form/
 **ディレクトリ別のindex.ts:**
 
 1. **container/index.ts**
+
 ```tsx
 export { TodoFormContainer } from "./TodoFormContainer";
 ```
 
 2. **presenter/index.ts**
+
 ```tsx
 export { TodoFormPresenter } from "./TodoFormPresenter";
 ```
 
 3. **コンポーネントルート/index.ts**
+
 ```tsx
 export { TodoFormContainer } from "./container";
 // 必要な場合のみPresenterもexport
@@ -266,6 +319,7 @@ export { TodoFormContainer } from "./container";
 ```
 
 4. **ドメインルート/index.ts**
+
 ```tsx
 // src/model/todo/index.ts
 export { TodoItemContainer } from "./components/todo-item";
@@ -294,6 +348,7 @@ import { TodoFormContainer } from "@/model/todo/components/todo-form";
 - Container/Presenterのサフィックスを付与
 
 **例:**
+
 - `TodoFormContainer`
 - `TodoFormPresenter`
 - `TodoItemContainer`
@@ -305,6 +360,7 @@ import { TodoFormContainer } from "@/model/todo/components/todo-form";
 - `.tsx`拡張子を使用
 
 **例:**
+
 - `TodoFormContainer.tsx`
 - `TodoFormPresenter.tsx`
 
@@ -314,6 +370,7 @@ import { TodoFormContainer } from "@/model/todo/components/todo-form";
 - 機能を明確に表す名前
 
 **例:**
+
 - `todo-form/`
 - `todo-item/`
 - `todo-list/`
@@ -338,13 +395,13 @@ src/model/{domain}/components/{component-name}/
 
 ### 各ファイルの役割
 
-| ファイル | 役割 | 必須 |
-|---------|------|------|
-| `Container.tsx` | データ取得・認証 | ✓ |
-| `Presenter.tsx` | UI表示 | ✓ |
-| `Presenter.test.tsx` | ユニットテスト | ✓ |
-| `Presenter.stories.tsx` | Storybook | 推奨 |
-| `index.ts` | Export統一 | ✓ |
+| ファイル                | 役割             | 必須 |
+| ----------------------- | ---------------- | ---- |
+| `Container.tsx`         | データ取得・認証 | ✓    |
+| `Presenter.tsx`         | UI表示           | ✓    |
+| `Presenter.test.tsx`    | ユニットテスト   | ✓    |
+| `Presenter.stories.tsx` | Storybook        | 推奨 |
+| `index.ts`              | Export統一       | ✓    |
 
 ---
 
@@ -410,7 +467,7 @@ export function TodoFormPresenter({ userId }: TodoFormPresenterProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2 mb-6">
+    <form onSubmit={handleSubmit} className="mb-6 flex gap-2">
       <Input
         type="text"
         value={title}
@@ -453,8 +510,10 @@ import { Text } from "@/common/components/ui/Text";
 
 export default async function TodosPage() {
   return (
-    <div className="max-w-2xl mx-auto p-8">
-      <Text as="h1" size="2xl" weight="bold" className="mb-8">My Todos</Text>
+    <div className="mx-auto max-w-2xl p-8">
+      <Text as="h1" size="2xl" weight="bold" className="mb-8">
+        My Todos
+      </Text>
       <TodoFormContainer />
       <TodoListContainer />
     </div>

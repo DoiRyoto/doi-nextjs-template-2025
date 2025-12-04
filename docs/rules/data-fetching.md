@@ -82,11 +82,10 @@ import { todoSchema } from "../../type";
  * @returns 作成されたTodo
  */
 export async function createTodo(userId: string, title: string) {
-  const todo = await serverTypedPost(
-    "/api/todos",
-    todoSchema,
-    { userId, title }
-  );
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
   revalidatePath("/todos");
   return todo;
 }
@@ -109,11 +108,10 @@ import { todoSchema } from "../../type";
  * @returns 作成されたTodo
  */
 export async function createTodo(userId: string, title: string) {
-  const todo = await serverTypedPost(
-    "/api/todos",
-    todoSchema,
-    { userId, title }
-  );
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
   revalidatePath("/todos");
   return todo;
 }
@@ -141,11 +139,9 @@ import { todoSchema } from "../../type";
  * @returns 更新されたTodo
  */
 export async function toggleTodo(id: string, completed: boolean) {
-  const todo = await serverTypedPatch(
-    `/api/todos/${id}`,
-    todoSchema,
-    { completed }
-  );
+  const todo = await serverTypedPatch(`/api/todos/${id}`, todoSchema, {
+    completed,
+  });
   revalidatePath("/todos");
   return todo;
 }
@@ -184,10 +180,7 @@ export function TodoFormPresenter({ userId }: { userId: string }) {
 
   return (
     <form onSubmit={handleSubmit}>
-      <input
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-      />
+      <input value={title} onChange={(e) => setTitle(e.target.value)} />
       <button type="submit">Add</button>
     </form>
   );
@@ -198,8 +191,15 @@ export function TodoFormPresenter({ userId }: { userId: string }) {
 
 1. **"use server"ディレクティブ**: ファイル先頭に記述
 2. **revalidatePath**: キャッシュを無効化
-3. **エラーハンドリング**: try-catchで適切に処理
+3. **エラーハンドリング**: 基本的にエラーは呼び出し元に伝播させる（try-catchは不要）
 4. **JSDocコメント**: パラメータと戻り値を文書化
+
+**エラーハンドリングに関する注意:**
+
+- Server Actions内では基本的に**try-catchを使用しません**
+- エラーは`serverTypedFetch`や`query`関数から自然に伝播します
+- エラーハンドリングはClient Component（呼び出し側）で行います
+- この方針により、コードがシンプルで保守しやすくなります
 
 ---
 
@@ -223,11 +223,20 @@ src/model/{domain}/query/
 
 ```tsx
 // src/common/lib/db/schema.ts
-import { pgTable, varchar, timestamp, boolean, text, uuid } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  varchar,
+  timestamp,
+  boolean,
+  text,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const todosTable = pgTable("todos", {
   id: uuid().primaryKey().defaultRandom(),
-  userId: uuid("user_id").notNull().references(() => usersTable.id, { onDelete: "cascade" }),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => usersTable.id, { onDelete: "cascade" }),
   title: text().notNull(),
   completed: boolean().default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -316,10 +325,7 @@ import type { NewTodo, Todo } from "../type";
  * @returns 作成されたTodo
  */
 export async function createTodo(todo: NewTodo): Promise<Todo> {
-  const [newTodo] = await db
-    .insert(todosTable)
-    .values(todo)
-    .returning();
+  const [newTodo] = await db.insert(todosTable).values(todo).returning();
 
   return newTodo;
 }
@@ -367,9 +373,7 @@ import { eq } from "drizzle-orm";
  * @param id - TodoのID
  */
 export async function deleteTodo(id: string): Promise<void> {
-  await db
-    .delete(todosTable)
-    .where(eq(todosTable.id, id));
+  await db.delete(todosTable).where(eq(todosTable.id, id));
 }
 ```
 
@@ -396,9 +400,9 @@ export { deleteTodo } from "./deleteTodo";
 
 ```tsx
 // src/common/lib/server-fetch-client.ts
-import { cookies } from 'next/headers';
-import { z } from 'zod';
-import { createErrorFromStatus, NetworkError, ValidationError } from './error';
+import { cookies } from "next/headers";
+import { z } from "zod";
+import { createErrorFromStatus, NetworkError, ValidationError } from "./error";
 
 /**
  * サーバーサイド用の型安全なfetchクライアント
@@ -413,12 +417,12 @@ export async function serverTypedFetch<T>(
     const cookieHeader = cookieStore.toString();
 
     // 相対URLを絶対URLに変換
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-    const fullUrl = url.startsWith('http') ? url : `${baseUrl}${url}`;
+    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const fullUrl = url.startsWith("http") ? url : `${baseUrl}${url}`;
 
     const response = await fetch(fullUrl, {
       headers: {
-        'Content-Type': 'application/json',
+        "Content-Type": "application/json",
         Cookie: cookieHeader,
         ...options?.headers,
       },
@@ -426,7 +430,10 @@ export async function serverTypedFetch<T>(
     });
 
     if (!response.ok) {
-      throw createErrorFromStatus(response.status, `HTTP error! status: ${response.status}`);
+      throw createErrorFromStatus(
+        response.status,
+        `HTTP error! status: ${response.status}`
+      );
     }
 
     const text = await response.text();
@@ -438,8 +445,8 @@ export async function serverTypedFetch<T>(
     if (!result.success) {
       throw new ValidationError(
         `API Response validation failed: ${result.error.issues
-          .map((e) => `${e.path.join('.')}: ${e.message}`)
-          .join(', ')}`,
+          .map((e) => `${e.path.join(".")}: ${e.message}`)
+          .join(", ")}`,
         { response: jsonData, errors: result.error.issues }
       );
     }
@@ -450,7 +457,7 @@ export async function serverTypedFetch<T>(
       throw error;
     }
     throw new NetworkError(
-      `Network error: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      `Network error: ${error instanceof Error ? error.message : "Unknown error"}`,
       error
     );
   }
@@ -461,8 +468,11 @@ export async function serverTypedFetch<T>(
 
 ```tsx
 // GET
-export async function serverTypedGet<T>(url: string, schema: z.ZodSchema<T>): Promise<T> {
-  return serverTypedFetch(url, schema, { method: 'GET' });
+export async function serverTypedGet<T>(
+  url: string,
+  schema: z.ZodSchema<T>
+): Promise<T> {
+  return serverTypedFetch(url, schema, { method: "GET" });
 }
 
 // POST
@@ -472,7 +482,7 @@ export async function serverTypedPost<T>(
   data?: unknown
 ): Promise<T> {
   return serverTypedFetch(url, schema, {
-    method: 'POST',
+    method: "POST",
     body: data ? JSON.stringify(data) : undefined,
   });
 }
@@ -484,14 +494,17 @@ export async function serverTypedPatch<T>(
   data?: unknown
 ): Promise<T> {
   return serverTypedFetch(url, schema, {
-    method: 'PATCH',
+    method: "PATCH",
     body: data ? JSON.stringify(data) : undefined,
   });
 }
 
 // DELETE
-export async function serverTypedDelete<T>(url: string, schema: z.ZodSchema<T>): Promise<T> {
-  return serverTypedFetch(url, schema, { method: 'DELETE' });
+export async function serverTypedDelete<T>(
+  url: string,
+  schema: z.ZodSchema<T>
+): Promise<T> {
+  return serverTypedFetch(url, schema, { method: "DELETE" });
 }
 ```
 
@@ -502,11 +515,10 @@ import { serverTypedPost } from "@/common/lib/server-fetch-client";
 import { todoSchema } from "../../type";
 
 export async function createTodo(userId: string, title: string) {
-  const todo = await serverTypedPost(
-    "/api/todos",
-    todoSchema,
-    { userId, title }
-  );
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
   return todo;
 }
 ```
@@ -524,7 +536,10 @@ import { revalidatePath } from "next/cache";
 
 export async function createTodo(userId: string, title: string) {
   // データ作成
-  const todo = await serverTypedPost("/api/todos", todoSchema, { userId, title });
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
 
   // キャッシュ無効化
   revalidatePath("/todos");
@@ -588,7 +603,10 @@ export async function GET(request: NextRequest) {
     const data = await query.getData();
     return NextResponse.json(data);
   } catch (error) {
-    return NextResponse.json({ error: "Failed to fetch data" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch data" },
+      { status: 500 }
+    );
   }
 }
 
@@ -604,7 +622,10 @@ export async function POST(request: NextRequest) {
     const data = await query.createData(body);
     return NextResponse.json(data, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: "Failed to create data" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create data" },
+      { status: 500 }
+    );
   }
 }
 ```
@@ -621,7 +642,10 @@ export async function GET(request: NextRequest) {
     const users = await userQuery.getUsers();
     return NextResponse.json(users);
   } catch (error) {
-    return NextResponse.json({ error: "Failed to fetch users" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to fetch users" },
+      { status: 500 }
+    );
   }
 }
 
@@ -630,13 +654,19 @@ export async function POST(request: NextRequest) {
     const { name, email } = await request.json();
 
     if (!name || !email) {
-      return NextResponse.json({ error: "name and email are required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "name and email are required" },
+        { status: 400 }
+      );
     }
 
     const user = await userQuery.createUser({ name, email });
     return NextResponse.json(user, { status: 201 });
   } catch (error) {
-    return NextResponse.json({ error: "Failed to create user" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Failed to create user" },
+      { status: 500 }
+    );
   }
 }
 ```
@@ -645,38 +675,149 @@ export async function POST(request: NextRequest) {
 
 ## エラーハンドリング
 
-### try-catchの使用
+### Server Actions: エラーの伝播（推奨）
+
+**実装方針:**
+Server Actionsでは基本的にtry-catchを使用せず、エラーを呼び出し元に伝播させます。
 
 ```tsx
+// src/model/todo/actions/createTodo/createTodo.ts
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { serverTypedPost } from "@/common/lib/server-fetch-client";
+import { todoSchema } from "../../type";
+
+/**
+ * 新しいTodoを作成するServer Action
+ * @param userId - ユーザーID
+ * @param title - Todoのタイトル
+ * @returns 作成されたTodo
+ */
 export async function createTodo(userId: string, title: string) {
-  try {
-    const todo = await serverTypedPost("/api/todos", todoSchema, { userId, title });
-    revalidatePath("/todos");
-    return todo;
-  } catch (error) {
-    console.error("Failed to create todo:", error);
-    throw error;
-  }
+  // try-catchなし - エラーは自然に伝播する
+  const todo = await serverTypedPost("/api/todos", todoSchema, {
+    userId,
+    title,
+  });
+  revalidatePath("/todos");
+  return todo;
 }
 ```
 
-### カスタムエラーの使用
+### Client Component: エラーのハンドリング
+
+エラーハンドリングはClient Component（呼び出し側）で行います:
 
 ```tsx
-import { ValidationError, NetworkError } from "@/common/lib/error";
+"use client";
 
-export async function fetchTodo(id: string) {
-  try {
-    const todo = await serverTypedGet(`/api/todos/${id}`, todoSchema);
-    return todo;
-  } catch (error) {
-    if (error instanceof ValidationError) {
-      console.error("Validation error:", error.details);
-    } else if (error instanceof NetworkError) {
-      console.error("Network error:", error.message);
+import { createTodo } from "@/model/todo/actions";
+import { useState } from "react";
+import { Button } from "@/common/components/ui/Button";
+import { Text } from "@/common/components/ui/Text";
+
+export function TodoFormPresenter({ userId }: { userId: string }) {
+  const [title, setTitle] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!title.trim()) return;
+
+    setError(null);
+    setIsLoading(true);
+
+    try {
+      await createTodo(userId, title);
+      setTitle("");
+    } catch (err) {
+      // エラーハンドリングはここで行う
+      setError(err instanceof Error ? err.message : "Failed to create todo");
+    } finally {
+      setIsLoading(false);
     }
-    throw error;
-  }
+  };
+
+  return (
+    <form onSubmit={handleSubmit}>
+      {error && <Text color="danger">{error}</Text>}
+      {/* フォーム要素 */}
+      <Button type="submit" disabled={isLoading}>
+        {isLoading ? "Adding..." : "Add Todo"}
+      </Button>
+    </form>
+  );
+}
+```
+
+### カスタムフックでのエラーハンドリング（実装例）
+
+```tsx
+// src/common/lib/auth/hooks/useSignIn.ts
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/common/lib/supabase/client";
+
+export function useSignIn() {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+
+  const signIn = async (email: string, password: string) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const supabase = createClient();
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (signInError) {
+        setError(signInError.message);
+        throw signInError;
+      }
+
+      router.push("/todos");
+      router.refresh();
+    } catch (err) {
+      // カスタムフック内でエラー状態を管理
+      console.error("Sign in error:", err);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return { signIn, isLoading, error };
+}
+```
+
+### serverTypedFetchでの自動エラー処理
+
+`serverTypedFetch`は自動的にカスタムエラーをスローします:
+
+```tsx
+// src/common/lib/server-fetch-client.ts（抜粋）
+if (!response.ok) {
+  // HTTPステータスに応じたカスタムエラーを自動生成
+  throw createErrorFromStatus(
+    response.status,
+    `HTTP error! status: ${response.status}`
+  );
+}
+
+// Zodバリデーションエラー
+if (!result.success) {
+  throw new ValidationError(
+    `API Response validation failed: ${result.error.issues.map((e) => `${e.path.join(".")}: ${e.message}`).join(", ")}`,
+    { response: jsonData, errors: result.error.issues }
+  );
 }
 ```
 

@@ -41,12 +41,14 @@
 ### Container
 
 **責務:**
+
 - データフェッチング
 - 認証チェック
 - エラーハンドリング
 - Presenterへのprops渡し
 
 **特徴:**
+
 - Server Componentとして実装
 - UIロジックを持たない
 - 非同期処理を行う
@@ -77,17 +79,22 @@ export async function TodoFormContainer() {
 ### Presenter
 
 **責務:**
+
 - UIレンダリング
 - ユーザーインタラクション
 - ローカルステート管理
 - イベントハンドリング
 
 **特徴:**
-- インタラクティブな場合は`"use client"`を使用
+
+- **インタラクティブな場合のみ**`"use client"`を使用
+- **静的なUI表示のみの場合**はServer Componentのまま実装可能
 - データフェッチを行わない
 - propsから必要なデータを受け取る
 
-**例:**
+**重要:** Presenterが常にClient Componentである必要はありません。`useState`や`onClick`などのインタラクティブな機能が必要な場合のみClient Componentにします。
+
+**例（Client Component - インタラクティブな場合）:**
 
 ```tsx
 // src/model/todo/components/todo-form/presenter/TodoFormPresenter.tsx
@@ -122,7 +129,7 @@ export function TodoFormPresenter({ userId }: TodoFormPresenterProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex gap-2 mb-6">
+    <form onSubmit={handleSubmit} className="mb-6 flex gap-2">
       <Input
         type="text"
         value={title}
@@ -138,6 +145,53 @@ export function TodoFormPresenter({ userId }: TodoFormPresenterProps) {
 }
 ```
 
+**例（Server Component - 静的なUI表示のみの場合）:**
+
+```tsx
+// src/model/todo/components/todo-list/presenter/TodoListPresenter.tsx
+// "use client" なし = Server Component
+
+import { TodoItemContainer } from "../../todo-item";
+import { Text } from "@/common/components/ui/Text";
+import type { Todo } from "../../../type";
+
+/**
+ * TodoListPresenterコンポーネントのProps
+ */
+interface TodoListPresenterProps {
+  /** 表示するTodoのリスト */
+  todos: Todo[];
+}
+
+/**
+ * TodoListのプレゼンテーション層（Server Component）
+ * データを受け取り、UIレンダリングのみを行う
+ * インタラクティブな要素がないため、Server Componentとして実装
+ */
+export function TodoListPresenter({ todos }: TodoListPresenterProps) {
+  if (todos.length === 0) {
+    return (
+      <Text align="center" color="muted" className="py-8">
+        No todos yet. Add one above!
+      </Text>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {todos.map((todo) => (
+        <TodoItemContainer key={todo.id} todo={todo} />
+      ))}
+    </div>
+  );
+}
+```
+
+**実装ファイル:**
+
+- `src/model/todo/components/todo-form/container/TodoFormContainer.tsx` - Client Presenter例
+- `src/model/todo/components/todo-list/presenter/TodoListPresenter.tsx` - Server Presenter例
+
 ---
 
 ## Server/Client Component
@@ -145,12 +199,14 @@ export function TodoFormPresenter({ userId }: TodoFormPresenterProps) {
 ### Server Component（デフォルト）
 
 **使用ケース:**
+
 - データフェッチが必要な場合
 - 静的なUI表示
 - 認証チェック
 - データベースアクセス
 
 **メリット:**
+
 - バンドルサイズの削減
 - 初期表示の高速化
 - セキュリティの向上（APIキーなどをサーバー側で管理）
@@ -173,16 +229,19 @@ export async function TodoListContainer() {
 ### Client Component
 
 **使用ケース:**
+
 - インタラクティブなUI（onClick、onChange等）
 - Reactフック（useState、useEffect等）の使用
 - ブラウザAPIの使用
 
 **宣言方法:**
+
 ```tsx
 "use client";
 ```
 
 **注意点:**
+
 - ファイルの先頭に`"use client"`を記述
 - Client Componentはツリー全体をクライアント側にする
 - 必要最小限の範囲でのみ使用
@@ -333,11 +392,11 @@ src/app/api/
 
 ```tsx
 // src/middleware.ts
-import { type NextRequest } from 'next/server'
-import { updateSession } from '@/common/lib/supabase/middleware'
+import { type NextRequest } from "next/server";
+import { updateSession } from "@/common/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
-  return await updateSession(request)
+  return await updateSession(request);
 }
 ```
 

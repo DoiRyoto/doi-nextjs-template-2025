@@ -52,7 +52,7 @@ export function getSupabaseConfig() {
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!url || !anonKey) {
-    throw new Error('Missing Supabase environment variables');
+    throw new Error("Missing Supabase environment variables");
   }
 
   return { url, anonKey };
@@ -63,9 +63,9 @@ export function getSupabaseConfig() {
 
 ```tsx
 // src/common/lib/supabase/server.ts
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
-import { getSupabaseConfig } from '../auth/config';
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { getSupabaseConfig } from "../auth/config";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -94,8 +94,8 @@ export async function createClient() {
 
 ```tsx
 // src/common/lib/supabase/client.ts
-import { createBrowserClient } from '@supabase/ssr';
-import { getSupabaseConfig } from '../auth/config';
+import { createBrowserClient } from "@supabase/ssr";
+import { getSupabaseConfig } from "../auth/config";
 
 export function createClient() {
   const { url, anonKey } = getSupabaseConfig();
@@ -138,7 +138,9 @@ export function useSignUp() {
       router.push("/");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "サインアップに失敗しました");
+      setError(
+        err instanceof Error ? err.message : "サインアップに失敗しました"
+      );
       throw err;
     } finally {
       setIsLoading(false);
@@ -219,7 +221,9 @@ export function useSignOut() {
       router.push("/signin");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "サインアウトに失敗しました");
+      setError(
+        err instanceof Error ? err.message : "サインアウトに失敗しました"
+      );
       throw err;
     } finally {
       setIsLoading(false);
@@ -238,7 +242,7 @@ export function useSignOut() {
 
 ```tsx
 // src/common/lib/auth/getCurrentUser.ts
-import { createClient } from '../supabase/server';
+import { createClient } from "../supabase/server";
 
 /**
  * 現在ログインしているユーザーを取得する
@@ -246,10 +250,13 @@ import { createClient } from '../supabase/server';
  */
 export async function getCurrentUser() {
   const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
 
   if (error) {
-    console.error('Error fetching user:', error);
+    console.error("Error fetching user:", error);
     return null;
   }
   return user;
@@ -294,7 +301,7 @@ export default async function TodosPage() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
+    <div className="mx-auto max-w-2xl p-8">
       <h1>My Todos</h1>
       <TodoFormContainer />
       <TodoListContainer />
@@ -338,27 +345,27 @@ export default async function MainLayout({
 
 ```tsx
 // src/middleware.ts
-import { type NextRequest } from 'next/server'
-import { updateSession } from '@/common/lib/supabase/middleware'
+import { type NextRequest } from "next/server";
+import { updateSession } from "@/common/lib/supabase/middleware";
 
 export async function middleware(request: NextRequest) {
-  return await updateSession(request)
+  return await updateSession(request);
 }
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
-}
+};
 ```
 
 ### updateSession実装
 
 ```tsx
 // src/common/lib/supabase/middleware.ts
-import { createServerClient } from '@supabase/ssr';
-import { NextResponse, type NextRequest } from 'next/server';
-import { getSupabaseConfig } from '../auth/config';
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
+import { getSupabaseConfig } from "../auth/config";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
@@ -391,6 +398,163 @@ export async function updateSession(request: NextRequest) {
   return supabaseResponse;
 }
 ```
+
+---
+
+## バリデーション
+
+### バリデーション定数と関数
+
+```tsx
+// src/common/lib/auth/validation.ts
+
+/**
+ * 認証関連のバリデーション定数
+ */
+export const AUTH_VALIDATION = {
+  PASSWORD_MIN_LENGTH: 6,
+  EMAIL_REGEX: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
+} as const;
+
+/**
+ * 認証エラーメッセージ
+ */
+export const AUTH_ERROR_MESSAGES = {
+  EMAIL_REQUIRED: "メールアドレスを入力してください",
+  EMAIL_INVALID: "有効なメールアドレスを入力してください",
+  PASSWORD_REQUIRED: "パスワードを入力してください",
+  PASSWORD_TOO_SHORT: `パスワードは${AUTH_VALIDATION.PASSWORD_MIN_LENGTH}文字以上で入力してください`,
+  PASSWORD_MISMATCH: "パスワードが一致しません",
+} as const;
+
+/**
+ * メールアドレスのバリデーション
+ * @param email - バリデーション対象のメールアドレス
+ * @returns エラーメッセージ、またはnull（バリデーション成功時）
+ */
+export function validateEmail(email: string): string | null {
+  if (!email) {
+    return AUTH_ERROR_MESSAGES.EMAIL_REQUIRED;
+  }
+
+  if (!AUTH_VALIDATION.EMAIL_REGEX.test(email)) {
+    return AUTH_ERROR_MESSAGES.EMAIL_INVALID;
+  }
+
+  return null;
+}
+
+/**
+ * パスワードのバリデーション
+ * @param password - バリデーション対象のパスワード
+ * @returns エラーメッセージ、またはnull（バリデーション成功時）
+ */
+export function validatePassword(password: string): string | null {
+  if (!password) {
+    return AUTH_ERROR_MESSAGES.PASSWORD_REQUIRED;
+  }
+
+  if (password.length < AUTH_VALIDATION.PASSWORD_MIN_LENGTH) {
+    return AUTH_ERROR_MESSAGES.PASSWORD_TOO_SHORT;
+  }
+
+  return null;
+}
+
+/**
+ * パスワード確認のバリデーション
+ * @param password - パスワード
+ * @param confirmPassword - 確認用パスワード
+ * @returns エラーメッセージ、またはnull（バリデーション成功時）
+ */
+export function validatePasswordConfirmation(
+  password: string,
+  confirmPassword: string
+): string | null {
+  if (password !== confirmPassword) {
+    return AUTH_ERROR_MESSAGES.PASSWORD_MISMATCH;
+  }
+
+  return null;
+}
+```
+
+### react-hook-formとの統合
+
+```tsx
+// src/app/(auth)/signin/_components/SignInForm.tsx（抜粋）
+"use client";
+
+import { useForm } from "react-hook-form";
+import { useSignIn } from "@/common/lib/auth/hooks";
+import {
+  validateEmail,
+  validatePassword,
+  AUTH_VALIDATION,
+  AUTH_ERROR_MESSAGES,
+} from "@/common/lib/auth/validation";
+
+interface SignInFormData {
+  email: string;
+  password: string;
+}
+
+export function SignInForm() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SignInFormData>();
+
+  const { signIn, isLoading, error } = useSignIn();
+
+  const onSubmit = async (data: SignInFormData) => {
+    try {
+      await signIn(data.email, data.password);
+    } catch {
+      // エラーはuseSignInフック内で管理される
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)}>
+      <Input
+        {...register("email", {
+          required: AUTH_ERROR_MESSAGES.EMAIL_REQUIRED,
+          validate: (value) => validateEmail(value) || true,
+        })}
+        placeholder="email@example.com"
+        error={errors.email?.message}
+      />
+
+      <Input
+        type="password"
+        {...register("password", {
+          required: AUTH_ERROR_MESSAGES.PASSWORD_REQUIRED,
+          minLength: {
+            value: AUTH_VALIDATION.PASSWORD_MIN_LENGTH,
+            message: AUTH_ERROR_MESSAGES.PASSWORD_TOO_SHORT,
+          },
+        })}
+        placeholder="パスワード"
+        error={errors.password?.message}
+      />
+
+      <Button type="submit" disabled={isLoading}>
+        {isLoading ? "サインイン中..." : "サインイン"}
+      </Button>
+
+      {error && <Text color="danger">{error}</Text>}
+    </form>
+  );
+}
+```
+
+**実装ファイル:**
+
+- `src/common/lib/auth/validation.ts` - バリデーション関数と定数
+- `src/app/(auth)/signin/_components/SignInForm.tsx` - サインインフォーム
+- `src/app/(auth)/signup/_components/SignUpForm.tsx` - サインアップフォーム
 
 ---
 
@@ -427,11 +591,7 @@ export function UserMenu({ user }: UserMenuProps) {
       <Text size="sm" color="muted">
         {user.email}
       </Text>
-      <Button
-        onClick={handleSignOut}
-        disabled={isLoading}
-        variant="secondary"
-      >
+      <Button onClick={handleSignOut} disabled={isLoading} variant="secondary">
         {isLoading ? "サインアウト中..." : "サインアウト"}
       </Button>
     </div>
@@ -453,22 +613,30 @@ export async function Header() {
 
   return (
     <header className="border-b">
-      <div className="container mx-auto px-4 py-4 flex items-center justify-between">
+      <div className="container mx-auto flex items-center justify-between px-4 py-4">
         <Link href="/" className="hover:opacity-80">
-          <Text size="xl" weight="bold">Logo</Text>
+          <Text size="xl" weight="bold">
+            Logo
+          </Text>
         </Link>
 
-        <nav className="flex gap-4 items-center">
+        <nav className="flex items-center gap-4">
           {user ? (
             <UserMenu user={user} />
           ) : (
             <>
-              <Link href="/signin" className="px-4 py-2 rounded-md hover:bg-background">
+              <Link
+                href="/signin"
+                className="hover:bg-background rounded-md px-4 py-2"
+              >
                 <Text size="sm" weight="medium" color="muted">
                   サインイン
                 </Text>
               </Link>
-              <Link href="/signup" className="px-4 py-2 bg-background rounded-md hover:bg-background">
+              <Link
+                href="/signup"
+                className="bg-background hover:bg-background rounded-md px-4 py-2"
+              >
                 <Text size="sm" weight="medium" color="white">
                   サインアップ
                 </Text>
@@ -525,7 +693,7 @@ try {
 ```tsx
 // サインイン後
 router.push("/");
-router.refresh();  // サーバーコンポーネントを再取得
+router.refresh(); // サーバーコンポーネントを再取得
 
 // サインアウト後
 router.push("/signin");

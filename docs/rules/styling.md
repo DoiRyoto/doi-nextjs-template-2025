@@ -73,10 +73,12 @@ Tailwind CSS v4では`@theme`ディレクティブでカスタムトークンを
 
 ## カラーシステム
 
-### CSS変数の定義
+### CSS変数の定義（実際の実装）
 
 ```css
 /* src/app/globals.css */
+@import "tailwindcss";
+
 :root {
   /* メインカラー */
   --color-red-light: #fca5a5;
@@ -132,10 +134,42 @@ Tailwind CSS v4では`@theme`ディレクティブでカスタムトークンを
   --color-disabled: var(--color-gray-light);
   --color-disabled-text: var(--color-gray);
 
+  /* Text Colors (重要: text-text-* プレフィックスを使用) */
+  --color-text-black: var(--color-black);
+  --color-text-primary: var(--color-blue);
+  --color-text-gray-deep: var(--color-gray-deep);
+  --color-text-danger: var(--color-red);
+  --color-text-gray: var(--color-gray);
+  --color-text-link: var(--color-blue);
+  --color-text-disabled: var(--color-gray-light);
+  --color-text-white: var(--color-white);
+
   /* Background Colors */
   --color-background: var(--color-white);
+
+  /* Typography */
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --font-size-xs: 0.75rem; /* 12px */
+  --font-size-sm: 0.875rem; /* 14px */
+  --font-size-base: 1rem; /* 16px */
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.25rem; /* 20px */
+  --font-size-2xl: 1.5rem; /* 24px */
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
 }
 ```
+
+**重要な注意点:**
+
+- テキストカラーは`--color-text-*`として定義されます
+- Tailwindで使用する際は`text-text-white`, `text-text-gray-deep`のようになります
+- この命名規則はTailwind CSS v4のセマンティックカラー体系に従っています
 
 ### セマンティックカラーの使用
 
@@ -157,17 +191,17 @@ Tailwind CSS v4では`@theme`ディレクティブでカスタムトークンを
 
 **例:**
 
-| 用途 | セマンティック名 | クラス例 |
-|------|------------------|----------|
-| 主要アクション | Primary | `bg-primary`, `text-primary` |
-| 二次アクション | Secondary | `bg-secondary`, `text-secondary` |
-| 危険な操作 | Danger/Error | `bg-danger`, `text-danger` |
-| 成功状態 | Success | `bg-success`, `text-success` |
-| 警告 | Warning | `bg-warning`, `text-warning` |
-| 情報 | Info | `bg-info`, `text-info` |
-| 無効状態 | Disabled | `bg-disabled`, `text-disabled` |
-| テキスト（強調） | 任意 | `text-gray-deep`, `text-foreground` |
-| テキスト（控えめ） | Muted | `text-gray`, `text-muted` |
+| 用途               | セマンティック名 | クラス例                            |
+| ------------------ | ---------------- | ----------------------------------- |
+| 主要アクション     | Primary          | `bg-primary`, `text-primary`        |
+| 二次アクション     | Secondary        | `bg-secondary`, `text-secondary`    |
+| 危険な操作         | Danger/Error     | `bg-danger`, `text-danger`          |
+| 成功状態           | Success          | `bg-success`, `text-success`        |
+| 警告               | Warning          | `bg-warning`, `text-warning`        |
+| 情報               | Info             | `bg-info`, `text-info`              |
+| 無効状態           | Disabled         | `bg-disabled`, `text-disabled`      |
+| テキスト（強調）   | 任意             | `text-gray-deep`, `text-foreground` |
+| テキスト（控えめ） | Muted            | `text-gray`, `text-muted`           |
 
 ---
 
@@ -185,9 +219,7 @@ Tailwind CSS v4では`@theme`ディレクティブでカスタムトークンを
 ### Tailwind CSSで使用
 
 ```tsx
-<div className="bg-primary text-white">
-  Content
-</div>
+<div className="bg-primary text-white">Content</div>
 ```
 
 ### カスタムプロパティの追加
@@ -209,12 +241,12 @@ Tailwind CSS v4では`@theme`ディレクティブでカスタムトークンを
 Tailwind CSSのデフォルトブレークポイント:
 
 | Prefix | Minimum Width |
-|--------|---------------|
-| `sm` | 640px |
-| `md` | 768px |
-| `lg` | 1024px |
-| `xl` | 1280px |
-| `2xl` | 1536px |
+| ------ | ------------- |
+| `sm`   | 640px         |
+| `md`   | 768px         |
+| `lg`   | 1024px        |
+| `xl`   | 1280px        |
+| `2xl`  | 1536px        |
 
 ### レスポンシブクラス
 
@@ -281,7 +313,7 @@ Tailwind CSSのユーティリティクラスを優先的に使用:
 7. エフェクト（shadow, opacity）
 
 ```tsx
-<div className="flex items-center w-full p-4 text-sm font-medium text-white bg-primary rounded-lg shadow-md">
+<div className="bg-primary flex w-full items-center rounded-lg p-4 text-sm font-medium text-white shadow-md">
   Content
 </div>
 ```
@@ -291,16 +323,7 @@ Tailwind CSSのユーティリティクラスを優先的に使用:
 クラス名が長くなる場合は、適切に改行:
 
 ```tsx
-<div className="
-  flex items-center justify-between
-  w-full max-w-4xl
-  p-4 mb-6
-  text-sm font-medium
-  bg-white
-  border border-gray-300 rounded-lg
-  shadow-md hover:shadow-lg
-  transition-shadow duration-200
-">
+<div className="mb-6 flex w-full max-w-4xl items-center justify-between rounded-lg border border-gray-300 bg-white p-4 text-sm font-medium shadow-md transition-shadow duration-200 hover:shadow-lg">
   Content
 </div>
 ```
@@ -318,7 +341,7 @@ import { cn } from "@/lib/utils";
   )}
 >
   Button
-</Button>
+</Button>;
 ```
 
 ### 5. 共通パターンの抽象化
@@ -343,15 +366,11 @@ import { cn } from "@/lib/utils";
 import { cn } from "tailwind-merge";
 
 function Component({ className }: { className?: string }) {
-  return (
-    <div className={cn("p-4 bg-white", className)}>
-      Content
-    </div>
-  );
+  return <div className={cn("bg-white p-4", className)}>Content</div>;
 }
 
 // 使用例
-<Component className="p-8 bg-blue-500" />
+<Component className="bg-blue-500 p-8" />;
 // 結果: "p-8 bg-blue-500" (p-4とbg-whiteは上書きされる)
 ```
 
@@ -363,12 +382,12 @@ function Component({ className }: { className?: string }) {
 
 ```css
 @theme {
-  --font-size-xs: 0.75rem;    /* 12px */
-  --font-size-sm: 0.875rem;   /* 14px */
-  --font-size-base: 1rem;     /* 16px */
-  --font-size-lg: 1.125rem;   /* 18px */
-  --font-size-xl: 1.25rem;    /* 20px */
-  --font-size-2xl: 1.5rem;    /* 24px */
+  --font-size-xs: 0.75rem; /* 12px */
+  --font-size-sm: 0.875rem; /* 14px */
+  --font-size-base: 1rem; /* 16px */
+  --font-size-lg: 1.125rem; /* 18px */
+  --font-size-xl: 1.25rem; /* 20px */
+  --font-size-2xl: 1.5rem; /* 24px */
 }
 ```
 
@@ -419,12 +438,12 @@ import { Text } from "@/common/components/ui/Text";
 
 ### よく使うスペーシング
 
-| クラス | サイズ | 用途 |
-|--------|--------|------|
-| `gap-2` | 8px | アイコンとテキストの間 |
-| `p-4` | 16px | カードの内側余白 |
-| `mb-6` | 24px | セクション間の余白 |
-| `mt-8` | 32px | 大きなセクション間の余白 |
+| クラス  | サイズ | 用途                     |
+| ------- | ------ | ------------------------ |
+| `gap-2` | 8px    | アイコンとテキストの間   |
+| `p-4`   | 16px   | カードの内側余白         |
+| `mb-6`  | 24px   | セクション間の余白       |
+| `mt-8`  | 32px   | 大きなセクション間の余白 |
 
 ---
 
@@ -433,7 +452,7 @@ import { Text } from "@/common/components/ui/Text";
 Tailwind CSSのダークモードに対応可能:
 
 ```tsx
-<div className="bg-white dark:bg-gray-800 text-black dark:text-white">
+<div className="bg-white text-black dark:bg-gray-800 dark:text-white">
   Content
 </div>
 ```
